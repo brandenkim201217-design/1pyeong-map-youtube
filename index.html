@@ -112,7 +112,8 @@ footer{display:block;font-size:13px;color:var(--mut)}
  <div class="wrap two">
   <div>
    <h2>내 땅 찾기</h2>
-   <form id="f"><input id="q" placeholder="땅 번호 또는 아이디" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" aria-label="땅 번호 또는 아이디"><button>조회</button></form>
+   <p class="note" style="margin:-6px 0 12px">댓글 단 내 아이디를 넣으면 내 땅이 바로 나와요. 땅 번호로도 찾을 수 있어요.</p>
+   <form id="f"><input id="q" placeholder="내 아이디 또는 땅 번호" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="내 아이디 또는 땅 번호"><button>찾기</button></form>
    <div class="ex">예시:<span id="exs"></span></div>
    <div id="out"></div>
   </div>
@@ -131,7 +132,7 @@ footer{display:block;font-size:13px;color:var(--mut)}
   <div class="cmd">
    <div><b>땅 7777</b><p id="how1"></p></div>
    <div><b>직업 ○○</b><p>아무 직업이나 10자 이내로. 예: "직업 대통령 후보", "직업 고양이 집사". 다시 쓰면 마지막 댓글 기준. 욕설, 실존 인물 이름, 광고는 걸러요.</p></div>
-   <div><b>비공개</b><p>지도와 조회에서 내 아이디를 숨겨요. 땅은 그대로예요.</p></div>
+   <div><b>비공개</b><p>지도와 번호 조회에서 내 아이디를 숨겨요. 내 아이디로 찾으면 내 땅은 그대로 나와요.</p></div>
   </div>
  </div>
 </section>
@@ -163,9 +164,16 @@ const HOME=CFG.homeTop?0:1,FAR=1-HOME,POS=['위','아래'],NAME=[];NAME[HOME]='�
 const HOW=`${CFG.verb}하고 최신 영상에 "땅 번호" 댓글`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('ko-KR');
-const G=2*TOTAL+1,OWN=new Uint8Array(G),HID=new Uint8Array(G),ids=new Array(G),jobs=new Array(G),days=new Uint16Array(G),own=new Map(),REG=[0,0];
+// "@My.Id", "＠my.id ", or a pasted profile link -> "my.id"
+const normId=raw=>{let t=String(raw||'').normalize('NFC').trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i,'');
+ if(t.includes('/')){const seg=t.split(/[\/?#]/).filter(Boolean);if(seg.length>1&&seg[0].includes('.'))seg.shift();t=seg[0]||''}
+ return t.replace(/^[@＠]+/,'').replace(/\s+/g,'').toLowerCase()};
+const h53=s=>{let h1=0xdeadbeef^7,h2=0x41c6ce57^7;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+ h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);
+ return(4294967296*(2097151&h2)+(h1>>>0)).toString(16)};
+const G=2*TOTAL+1,OWN=new Uint8Array(G),HID=new Uint8Array(G),ids=new Array(G),jobs=new Array(G),days=new Uint16Array(G),own=new Map(),HH=new Map(),REG=[0,0];
 for(const r of(Array.isArray(S.home)?S.home:[])){const n=+r[0];if(!(n>=1&&n<=TOTAL))continue;const g=HOME*TOTAL+n;if(OWN[g])continue;OWN[g]=1;REG[HOME]++;ids[g]=String(r[1]||'');jobs[g]=String(r[2]||'');HID[g]=r[3]?1:0;days[g]=+r[4]||S.day;
- const h=ids[g].toLowerCase();if(h&&!HID[g]&&!own.has(h))own.set(h,g)}
+ const h=normId(ids[g]);if(h&&!HID[g]&&!own.has(h))own.set(h,g);if(HID[g]&&r[5]&&!HH.has(String(r[5])))HH.set(String(r[5]),g)}
 {const f=S.far||{};for(const v of(Array.isArray(f.plots)?f.plots:[])){const n=+v;if(!(n>=1&&n<=TOTAL))continue;const g=FAR*TOTAL+n;if(!OWN[g]){OWN[g]=1;REG[FAR]++}}if(+f.n>REG[FAR])REG[FAR]=Math.min(+f.n,TOTAL)}
 const isl=g=>g>TOTAL?1:0,loc=g=>g-isl(g)*TOTAL,reg=g=>g>0&&OWN[g]===1;
 const plotAt=c=>{const x=c%W;let y=c/W|0,k=0;if(y>=IH+SEA){k=1;y-=IH+SEA}else if(y>=IH)return 0;const bx=Math.floor(x/(BW+GAP)),by=Math.floor(y/(BH+GAP)),ix=x-bx*(BW+GAP),iy=y-by*(BH+GAP);if(ix>=BW||iy>=BH||bx>=BX||by>=BY)return 0;return k*TOTAL+(by*BX+bx)*BW*BH+iy*BW+ix+1};
@@ -218,20 +226,30 @@ const out=document.getElementById('out');
 const owner=g=>HID[g]||!ids[g]?'비공개 주민':'@'+esc(ids[g]);
 const NOTE='<p class="note">같은 번호를 여러 명이 쓰면 댓글을 가장 먼저 단 사람이 받아요. 매일 18시(한국 시간)에 등기하고 이 지도에 반영돼요.</p>';
 const at=g=>{const d=desc(g);return `우리 섬 · ${d.z}구역 · ${d.row}행 ${d.col}열`};
-function deed(g){out.innerHTML=`<div class="deed"><div class="seal">등기<br>완료</div><h3>${fmt(loc(g))}번 땅</h3><dl><dt>주인</dt><dd>${owner(g)}</dd><dt>위치</dt><dd>${at(g)}</dd><dt>직업</dt><dd>${jobs[g]?esc(jobs[g]):'무직 (댓글 "직업 ○○")'}</dd><dt>등기</dt><dd>DAY ${days[g]}</dd></dl></div>`;zoom(g)}
+function deed(g,who){out.innerHTML=`<div class="deed"><div class="seal">등기<br>완료</div><h3>${fmt(loc(g))}번 땅</h3><dl><dt>주인</dt><dd>${who?'@'+esc(who)+' (비공개)':owner(g)}</dd><dt>위치</dt><dd>${at(g)}</dd><dt>직업</dt><dd>${jobs[g]?esc(jobs[g]):'무직 (댓글 "직업 ○○")'}</dd><dt>등기</dt><dd>DAY ${days[g]}</dd></dl>${who?'<p class="note">비공개라 지도와 번호 조회에는 아이디가 안 보여요.</p>':''}</div>`;zoom(g)}
 function lookNum(n){const g=HOME*TOTAL+n;if(reg(g))return deed(g);
  out.innerHTML=`<div class="deed"><h3>${fmt(n)}번 땅</h3><dl><dt>위치</dt><dd>${at(g)}</dd><dt>상태</dt><dd>빈 땅</dd><dt>신청</dt><dd>${esc(CFG.verb)}하고 최신 영상에 "땅 ${n}" 댓글</dd></dl>${NOTE}</div>`;zoom(g)}
 function farCard(){out.innerHTML=`<div class="deed"><h3>? 섬</h3><dl><dt>위치</dt><dd>바다 건너 ${POS[FAR]}쪽</dd><dt>주민</dt><dd>${fmt(REG[FAR])}명</dd><dt>정체</dt><dd>이름도, 누가 사는지도 몰라요</dd></dl><p class="note">땅은 우리 섬에서만 고를 수 있어요. 5만 평에 먼저 닿은 섬이 두 섬을 잇는 다리 위치를 정해요.</p></div>`}
 const NICE=[7777,1004,1234,2580,3333,5678,8282,9999,12345,77777];
 const freeNice=()=>NICE.filter(n=>!OWN[HOME*TOTAL+n]).slice(0,4);
-function look(raw){const t=raw.trim().replace(/^@/,''),num=t.replace(/^땅\s*/,'').replace(/[,\s번]/g,'');if(!t)return;
- if(/^\d+$/.test(num)){const n=+num;if(n<1||n>TOTAL){out.innerHTML='<div class="deed"><h3>없는 번호</h3><p class="note">땅 번호는 1번부터 100,000번까지예요.</p></div>';return}return lookNum(n)}
- const g=own.get(t.toLowerCase());if(g)return deed(g);
- const sug=freeNice();
- out.innerHTML=`<div class="deed"><h3>아직 등기 전</h3><dl><dt>아이디</dt><dd>@${esc(t)}</dd><dt>신청</dt><dd>${esc(HOW)}</dd><dt>빈 번호 예</dt><dd>${sug.map(n=>fmt(n)+'번').join(' · ')}</dd></dl><p class="note">댓글을 단 날 18시 집계 후에 여기서 찾을 수 있어요. 비공개로 숨긴 경우엔 아이디로 안 나와요.</p></div>`;if(sug.length)zoom(HOME*TOTAL+sug[0])}
-document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();look(document.getElementById('q').value)});
-document.getElementById('exs').innerHTML=['7777','1','100000'].map(h=>`<button class="ghost" type="button" data-h="${h}">${fmt(h)}번 땅</button>`).join('')+[...own.keys()].slice(0,1).map(h=>`<button class="ghost" type="button" data-h="${esc(h)}">@${esc(h)}</button>`).join('');
-document.getElementById('exs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.getElementById('q').value=b.dataset.h;look(b.dataset.h)});
+const setHash=h=>{try{history.replaceState(null,'',h?'#'+encodeURIComponent(h).replace(/%40/g,'@'):location.pathname+location.search)}catch(e){}};
+function look(raw){const s=String(raw||'').trim();if(!s)return;
+ const num=s.replace(/^땅\s*/,'').replace(/[,\s]/g,'').replace(/번(땅)?$/,'');
+ if(!/^[@＠]/.test(s)&&/^\d+$/.test(num)){const n=+num;
+  if(n<1||n>TOTAL){out.innerHTML='<div class="deed"><h3>없는 번호</h3><p class="note">땅 번호는 1번부터 100,000번까지예요.</p></div>';setHash('');return}
+  lookNum(n);setHash(String(n));
+  if(own.has(num))out.insertAdjacentHTML('beforeend',`<div class="ex">아이디라면<button class="ghost" type="button" data-h="@${num}">@${num}</button></div>`);
+  return}
+ const id=normId(s);if(!id)return;
+ let g=own.get(id);if(g){deed(g);setHash('@'+id);return}
+ g=HH.get(h53(id));if(g){deed(g,id);setHash(String(loc(g)));return}
+ const keys=[...own.keys()],sug=keys.filter(k=>k.startsWith(id)).concat(keys.filter(k=>!k.startsWith(id)&&k.includes(id))).slice(0,5),free=freeNice();
+ out.innerHTML=`<div class="deed"><h3>아직 땅이 없는 아이디</h3><dl><dt>아이디</dt><dd>@${esc(id)}</dd><dt>신청</dt><dd>${esc(HOW)}</dd><dt>빈 번호 예</dt><dd>${free.map(n=>fmt(n)+'번').join(' · ')}</dd></dl>${sug.length?`<p class="note">혹시 이 아이디인가요?</p><div class="ex">${sug.map(k=>`<button class="ghost" type="button" data-h="@${esc(k)}">@${esc(k)}</button>`).join('')}</div>`:''}<p class="note">댓글을 단 날 18시(한국 시간) 집계가 끝나면 여기서 찾을 수 있어요. 댓글 단 계정 아이디 그대로 넣어 주세요. 바다 건너 ? 섬 주민이면 그 섬 지도에서 찾아요.</p></div>`;
+ setHash('');if(free.length)zoom(HOME*TOTAL+free[0])}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const q=document.getElementById('q');look(q.value);q.blur();out.scrollIntoView({behavior:'smooth',block:'nearest'})});
+document.getElementById('exs').innerHTML=[...own.keys()].slice(0,1).map(h=>`<button class="ghost" type="button" data-h="@${esc(h)}">@${esc(h)}</button>`).join('')+['7777','1','100000'].map(h=>`<button class="ghost" type="button" data-h="${h}">${fmt(h)}번 땅</button>`).join('');
+const pick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;document.getElementById('q').value=b.dataset.h;look(b.dataset.h)};
+document.getElementById('exs').addEventListener('click',pick);out.addEventListener('click',pick);
 
 // map hover / click
 const tip=document.getElementById('tip');
@@ -246,7 +264,9 @@ cv.addEventListener('click',e=>{const{c}=cellFromEv(e),p=plotAt(c);if(!p)return;
 document.getElementById('log').innerHTML=(S.log||[]).map(l=>`<li><b>DAY ${esc(l.d)}</b><span>${esc(l.t)}</span></li>`).join('');
 document.getElementById('road').innerHTML=(S.road||[]).map(r=>{const d=[0,1].filter(k=>REG[k]>=r.n).map(k=>NAME[k]);return `<div class="st ${d.length?'done':''}"><b>${fmt(r.n)}평</b><p>${esc(r.t)}<br><small>${esc(r.s)}${d.length?' · '+esc(d.join(', '))+' 달성':''}</small></p></div>`}).join('');
 document.getElementById('foot').textContent=`땅과 직업은 게임 속 기록이라 현금으로 사고팔 수 없어요. 매일 18시(한국 시간)에 댓글을 모아 갱신해요. 최근 업데이트 ${when(S.updated,1)} · @1pyeong.island`;
-lookNum(7777);
+const fromHash=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}if(!h)return false;document.getElementById('q').value=h;look(h);return true};
+window.addEventListener('hashchange',fromHash);
+if(!fromHash()){out.innerHTML='<div class="deed"><h3>내 아이디를 넣어 보세요</h3><p class="note" style="margin:0">댓글 단 계정 아이디(예: @my.id)를 넣으면 내 땅 등기부가 나와요. 땅 번호(예: 7777)로도 찾을 수 있어요.</p></div>';zoom(HOME*TOTAL+7777)}
 }
 </script>
 </body>
