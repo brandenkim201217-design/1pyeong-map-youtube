@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1평 섬 지도</title>
+<meta name="description" content="바다 위에 떠오른 10만 평 섬. 땅 번호를 댓글로 남기면 그 땅의 주인이 돼요. 내 땅을 찾아보세요.">
+<meta property="og:title" content="1평 섬 지도">
+<meta property="og:description" content="땅 번호를 댓글로 남기면 그 땅의 주인이 돼요. 내 땅을 찾아보세요.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#2c7fb0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232c7fb0'/%3E%3Crect x='12' y='12' width='40' height='40' rx='4' fill='%23ead9a4'/%3E%3Crect x='34' y='16' width='13' height='13' fill='%23e0352b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* a living land registry people check every night: one island's cadastral map with a deed card,
+   and a hazy unnamed island across the sea */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#14212a;--mut:#5b6870;--sea:#2c7fb0;--sea2:#3d93c6;--line:#d9e0e4;--card:#f4f7f9;--red:#e0352b}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1a22;--ink:#e8eef2;--mut:#9fb0ba;--sea:#0f3d57;--sea2:#14506f;--line:#243844;--card:#13252f}}
+:root[data-theme=light]{color-scheme:light;--bg:#ffffff;--ink:#14212a;--mut:#5b6870;--sea:#2c7fb0;--sea2:#3d93c6;--line:#d9e0e4;--card:#f4f7f9}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1a22;--ink:#e8eef2;--mut:#9fb0ba;--sea:#0f3d57;--sea2:#14506f;--line:#243844;--card:#13252f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:hidden;word-break:keep-all;overflow-wrap:break-word}
+h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;letter-spacing:-.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sea);color:#fff}
+.hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 32px}
+.hd p{margin:6px 0 0;color:#d6ebf7;max-width:44em}
+.figs{display:flex;flex-wrap:wrap;gap:10px 28px}
+.figs div{white-space:nowrap}
+.figs b{display:block;font:400 clamp(24px,3vw,34px)/1 "Black Han Sans",sans-serif}
+.figs span{font-size:13px;color:#d6ebf7}
+.upd{display:flex;flex-wrap:wrap;gap:4px 18px;margin:18px 0 0;padding:9px 14px;border-radius:12px;background:#ffffff1f;font-size:14px;color:#e3f1f9;width:fit-content;max-width:100%}
+.upd b{color:#fff;font-weight:700}
+.upd .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7ee08a;margin-right:7px;vertical-align:1px}
+.mapbox{position:relative;margin-top:22px;border-radius:14px;overflow:hidden;background:var(--sea2);aspect-ratio:516/440}
+#map{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:crosshair}
+.pin{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:3px solid var(--red);border-radius:50%;box-shadow:0 0 0 3px #fff;pointer-events:none;display:none}
+.pin::after{content:"";position:absolute;inset:4px;background:var(--red);border-radius:50%}
+.tip{position:absolute;pointer-events:none;background:#fff;color:#14212a;font-size:13px;padding:6px 9px;border-radius:8px;box-shadow:0 4px 14px #0003;display:none;white-space:nowrap}
+.zl{position:absolute;font:400 clamp(11px,1.6vw,18px)/1 "Black Han Sans",sans-serif;color:#14212a99;pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap}
+.q{position:absolute;transform:translate(-50%,-50%);font:400 clamp(54px,11vw,120px)/1 "Black Han Sans",sans-serif;color:#fff;opacity:.95;pointer-events:none;text-shadow:0 2px 14px #0003}
+.ql{position:absolute;transform:translate(-50%,-50%);font:500 clamp(11px,1.5vw,15px)/1 "Noto Sans KR",sans-serif;color:#fff;opacity:.9;pointer-events:none;white-space:nowrap}
+@media(max-width:600px){.zr{display:none}}
+.mw{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;margin-top:4px;align-items:start}
+.vs{display:grid;gap:14px;margin-top:22px}
+.isl{background:#ffffff14;border-radius:14px;padding:16px 18px}
+.isl.far{background:transparent;border:1.5px dashed #ffffff55}
+.isl h3{margin:0;font:400 24px/1.1 "Black Han Sans",sans-serif}
+.isl h3 small{font:500 14px "Noto Sans KR",sans-serif;color:#d6ebf7;margin-left:8px}
+.isl dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 0;font-size:15px}
+.isl dt{color:#d6ebf7}.isl dd{margin:0;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.race{height:12px;border-radius:6px;background:#ffffff22;overflow:hidden;margin-top:10px}.race i{display:block;height:100%;background:#fff;border-radius:6px}
+.isl.far .race i{background:#ffffff99}
+.vsn{font-size:14px;color:#d6ebf7;margin:0}
+@media(max-width:860px){.mw{grid-template-columns:minmax(0,1fr)}.vs{margin-top:6px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:13px;color:#d6ebf7}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1 1 180px;font:16px "Noto Sans KR",sans-serif;padding:11px 14px;border:1.5px solid var(--mut);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+button{font:500 16px "Noto Sans KR",sans-serif;min-height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--red);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);font-size:14px;min-height:38px;padding:0 12px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sea2);outline-offset:2px}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px;color:var(--mut);align-items:center}
+.deed{position:relative;margin-top:16px;border:1.5px solid var(--ink);border-radius:6px;padding:18px 18px 14px;background:var(--bg)}
+.deed h3{margin:0 0 10px;font:400 22px "Black Han Sans",sans-serif}
+.deed dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:15px}
+.deed dt{color:var(--mut)}
+.deed dd{margin:0;font-weight:500}
+.seal{position:absolute;right:16px;top:14px;width:64px;height:64px;border:3px solid var(--red);border-radius:50%;color:var(--red);display:grid;place-items:center;font:400 15px/1.1 "Black Han Sans",sans-serif;text-align:center;transform:rotate(-12deg);opacity:.9}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+#zoom{width:100%;aspect-ratio:1;display:block;border-radius:10px;background:var(--sea2)}
+.cmd{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin-top:18px}
+.cmd div{border:1.5px solid var(--line);border-radius:12px;padding:14px}
+.cmd b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:20px;color:var(--red)}
+.cmd p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:4.5em 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.log li b{font-family:"Black Han Sans",sans-serif;font-weight:400;white-space:nowrap}
+.st{display:grid;grid-template-columns:6.5em 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.st b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:20px;white-space:nowrap}
+.st.done b{color:var(--red)}
+.st p{margin:0}
+.st small{color:var(--mut)}
+footer{display:block;font-size:13px;color:var(--mut)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<section class="band top">
+ <div class="wrap">
+  <div class="hd">
+   <div><h1>1평 섬 지도</h1><p>바다 위에 떠오른 이름 없는 섬. 1번부터 100,000번까지, 10개 구역에 1만 평씩 있어요. 갖고 싶은 땅 번호를 댓글로 남기면 먼저 단 사람이 그 땅의 주인이 됩니다.</p></div>
+   <div class="figs" id="figs"></div>
+  </div>
+  <p class="upd" id="upd"></p>
+  <div class="mw"><div class="mapbox" id="mapbox"><canvas id="map" width="516" height="440" aria-label="섬 지도"></canvas><div class="pin" id="pin"></div><div class="tip" id="tip"></div></div>
+  <div class="vs" id="vs"></div></div>
+  <div class="legend" id="legend"></div>
+  <noscript><p>지도를 보려면 자바스크립트를 켜 주세요.</p></noscript>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2>내 땅 찾기</h2>
+   <form id="f"><input id="q" placeholder="땅 번호 또는 아이디" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" aria-label="땅 번호 또는 아이디"><button>조회</button></form>
+   <div class="ex">예시:<span id="exs"></span></div>
+   <div id="out"></div>
+  </div>
+  <div>
+   <h2>우리 동네</h2>
+   <canvas id="zoom" width="600" height="600" aria-label="땅 주변 확대"></canvas>
+   <p class="note" id="zn">땅을 조회하거나 지도를 누르면 그 주변 15×15평이 보여요.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+ <div class="wrap">
+  <h2>땅 고르는 법</h2>
+  <p class="note" style="margin:0">매일 18시(한국 시간)에 그날까지 달린 댓글을 모아 등기하고, 밤 10시 영상에서 새 주민을 소개해요.</p>
+  <div class="cmd">
+   <div><b>땅 7777</b><p id="how1"></p></div>
+   <div><b>직업 ○○</b><p>아무 직업이나 10자 이내로. 예: "직업 대통령 후보", "직업 고양이 집사". 다시 쓰면 마지막 댓글 기준. 욕설, 실존 인물 이름, 광고는 걸러요.</p></div>
+   <div><b>비공개</b><p>지도와 조회에서 내 아이디를 숨겨요. 땅은 그대로예요.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2>섬 일지</h2>
+   <ul class="log" id="log"></ul>
+  </div>
+  <div>
+   <h2>10만 평까지</h2>
+   <div id="road"></div>
+  </div>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap" id="foot"></div></footer>
+
+<script id="cfg" type="application/json">{"homeTop":false,"verb":"구독"}</script>
+<script id="snap" type="application/json">{"day":1,"updated":"2026-12-05T17:26:00+09:00","next":"2026-12-06T18:00:00+09:00","home":[],"far":{"n":0,"plots":[]},"log":[{"d":1,"t":"바다 위에 이름 없는 섬이 떠올랐습니다. 1번부터 100,000번까지, 아직 주인은 아무도 없어요. 바다 건너편에도 섬이 하나 보입니다."}],"road":[{"n":100,"t":"첫 마을","s":"첫 이웃들이 모이면 마을이 생겨요"},{"n":10000,"t":"연합의 징조","s":"초기 연합장을 댓글로 신청받아요"},{"n":50000,"t":"두 섬을 잇는 다리","s":"먼저 5만 평에 닿은 섬이 다리 위치를 정해요"},{"n":100000,"t":"섬의 이름을 짓는 밤","s":"먼저 다 찬 섬부터 주민 투표로 이름을 정해요"}]}</script>
+<script>
+{
+// home rows: [plot number, id ("" when hidden), job, hidden 0|1, registered DAY]; far: {n: residents, plots: [numbers]}
+const CFG=JSON.parse(document.getElementById('cfg').textContent);
+const S=JSON.parse(document.getElementById('snap').textContent);
+const BW=100,BH=100,GAP=4,BX=5,BY=2,SEA=32,IW=BX*BW+(BX-1)*GAP,IH=BY*BH+(BY-1)*GAP,W=IW,H=IH*2+SEA,TOTAL=100000;
+const HOME=CFG.homeTop?0:1,FAR=1-HOME,POS=['위','아래'],NAME=[];NAME[HOME]='우리 섬';NAME[FAR]='? 섬';
+const HOW=`${CFG.verb}하고 최신 영상에 "땅 번호" 댓글`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('ko-KR');
+const G=2*TOTAL+1,OWN=new Uint8Array(G),HID=new Uint8Array(G),ids=new Array(G),jobs=new Array(G),days=new Uint16Array(G),own=new Map(),REG=[0,0];
+for(const r of(Array.isArray(S.home)?S.home:[])){const n=+r[0];if(!(n>=1&&n<=TOTAL))continue;const g=HOME*TOTAL+n;if(OWN[g])continue;OWN[g]=1;REG[HOME]++;ids[g]=String(r[1]||'');jobs[g]=String(r[2]||'');HID[g]=r[3]?1:0;days[g]=+r[4]||S.day;
+ const h=ids[g].toLowerCase();if(h&&!HID[g]&&!own.has(h))own.set(h,g)}
+{const f=S.far||{};for(const v of(Array.isArray(f.plots)?f.plots:[])){const n=+v;if(!(n>=1&&n<=TOTAL))continue;const g=FAR*TOTAL+n;if(!OWN[g]){OWN[g]=1;REG[FAR]++}}if(+f.n>REG[FAR])REG[FAR]=Math.min(+f.n,TOTAL)}
+const isl=g=>g>TOTAL?1:0,loc=g=>g-isl(g)*TOTAL,reg=g=>g>0&&OWN[g]===1;
+const plotAt=c=>{const x=c%W;let y=c/W|0,k=0;if(y>=IH+SEA){k=1;y-=IH+SEA}else if(y>=IH)return 0;const bx=Math.floor(x/(BW+GAP)),by=Math.floor(y/(BH+GAP)),ix=x-bx*(BW+GAP),iy=y-by*(BH+GAP);if(ix>=BW||iy>=BH||bx>=BX||by>=BY)return 0;return k*TOTAL+(by*BX+bx)*BW*BH+iy*BW+ix+1};
+const cellOf=g=>{const k=isl(g),i=loc(g)-1,z=Math.floor(i/(BW*BH)),r=i%(BW*BH),x=(z%BX)*(BW+GAP)+r%BW,y=k*(IH+SEA)+Math.floor(z/BX)*(BH+GAP)+Math.floor(r/BW);return y*W+x};
+const desc=g=>{const i=loc(g)-1,z=Math.floor(i/10000)+1,r=i%10000;return{z,row:Math.floor(r/100)+1,col:r%100+1}};
+const nm=g=>NAME[isl(g)]+' '+fmt(loc(g))+'번';
+const C={open:[234,217,164,255],res:[214,74,52,255],fopen:[240,233,214,110],fres:[214,74,52,150]};
+const colOf=g=>g===0?null:isl(g)===FAR?(reg(g)?C.fres:C.fopen):(reg(g)?C.res:C.open);
+
+// last / next update, shown in Korean time
+const parts=d=>{const p={};for(const x of new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'}).formatToParts(d))p[x.type]=x.value;return p};
+const when=(iso,min)=>{const d=new Date(iso);if(isNaN(d))return '';const p=parts(d);return `${p.month} ${p.day}일 (${p.weekday}) ${p.dayPeriod||''} ${p.hour}${min||p.minute!=='00'?':'+p.minute:'시'}`.replace(/\s+/g,' ')};
+const ago=iso=>{const s=(Date.now()-new Date(iso))/1000;if(!(s>=0))return '';if(s<60)return '방금 전';if(s<3600)return Math.floor(s/60)+'분 전';if(s<86400)return Math.floor(s/3600)+'시간 전';return Math.floor(s/86400)+'일 전'};
+function upd(){const a=ago(S.updated),nx=new Date(S.next);
+ document.getElementById('upd').innerHTML=`<span><i class="dot"></i>최근 업데이트 <b>${esc(when(S.updated,1))}</b>${a?' · '+a:''}</span><span>다음 업데이트 <b>${nx>Date.now()?esc(when(S.next)):'곧'}</b></span>`}
+upd();setInterval(upd,60000);
+
+// map
+const cv=document.getElementById('map'),cx=cv.getContext('2d'),img=cx.createImageData(W,H);
+for(let c=0;c<W*H;c++){const col=colOf(plotAt(c)),o=c*4;if(col){img.data[o]=col[0];img.data[o+1]=col[1];img.data[o+2]=col[2];img.data[o+3]=col[3]}}
+cx.putImageData(img,0,0);
+{const mb=document.getElementById('mapbox'),lab=(cls,txt,x,y)=>{const d=document.createElement('div');d.className=cls;d.style.left=x/W*100+'%';d.style.top=y/H*100+'%';d.textContent=txt;mb.appendChild(d);return d};
+ for(let z=0;z<10;z++)lab('zl',(z+1)+'구역',(z%BX)*(BW+GAP)+BW/2,HOME*(IH+SEA)+Math.floor(z/BX)*(BH+GAP)+BH*0.82);
+ lab('zl','바다',W/2,IH+SEA/2).style.color='#fff';
+ lab('q','?',W/2,FAR*(IH+SEA)+IH*0.44);
+ lab('ql','바다 건너편 섬',W/2,FAR*(IH+SEA)+IH*0.84)}
+const sw=(c,t)=>`<span><i style="background:rgba(${c[0]},${c[1]},${c[2]},${(c[3]/255).toFixed(2)})"></i>${esc(t)}</span>`;
+document.getElementById('legend').innerHTML=sw(C.res,'주인 있는 땅')+sw(C.open,'빈 땅 (댓글로 신청)')+sw(C.fopen,'? 섬 · 바다 건너편');
+
+// figures and island cards
+document.getElementById('figs').innerHTML=[['DAY '+S.day,'오늘'],[fmt(REG[HOME])+'명','우리 섬 주민'],[fmt(TOTAL-REG[HOME])+'평','남은 땅']].map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+const card=k=>{const r=REG[k];return `<div class="isl${k===FAR?' far':''}"><h3>${POS[k]} · ${esc(NAME[k])}<small>${k===HOME?'이름 미정':'바다 건너편'}</small></h3><div class="race"><i style="width:${r/TOTAL*100}%"></i></div><dl><dt>주민</dt><dd>${fmt(r)}명 · ${(r/TOTAL*100).toFixed(r?2:0)}%</dd><dt>빈 땅</dt><dd>${fmt(TOTAL-r)}평</dd>${k===HOME?`<dt>들어오는 법</dt><dd>${esc(HOW)}</dd>`:'<dt>정체</dt><dd>이름도, 누가 사는지도 몰라요</dd>'}</dl></div>`};
+document.getElementById('vs').innerHTML=[0,1].map(card).join('')+'<p class="vsn">바다 건너편에도 10만 평짜리 섬이 있어요. 5만 평에 먼저 닿은 섬이 두 섬을 잇는 다리 위치를 정하고, 먼저 다 찬 섬이 먼저 이름을 지어요.</p>';
+document.getElementById('how1').textContent=`${CFG.verb}하고 최신 영상에 갖고 싶은 땅 번호를 댓글로. 같은 번호는 댓글을 가장 먼저 단 사람이 받아요. 한 사람 한 평, 답글 말고 새 댓글로 써 주세요.`;
+
+// zoom
+const zc=document.getElementById('zoom'),zx=zc.getContext('2d');
+function zoom(g){const c=cellOf(g),x0=c%W,y0=c/W|0,R=7,s=zc.width/(2*R+1);
+ zx.fillStyle=getComputedStyle(document.getElementById('mapbox')).backgroundColor;zx.fillRect(0,0,zc.width,zc.height);
+ zx.font='600 '+Math.round(s*0.26)+'px "Noto Sans KR",sans-serif';zx.textAlign='center';zx.textBaseline='middle';
+ for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const x=x0+dx,y=y0+dy;if(x<0||y<0||x>=W||y>=H)continue;const p=plotAt(y*W+x);if(!p||isl(p)===FAR)continue;const col=colOf(p),px=(dx+R)*s,py=(dy+R)*s;
+  zx.fillStyle='rgb('+col[0]+','+col[1]+','+col[2]+')';zx.fillRect(px+1,py+1,s-2,s-2);const n=loc(p);zx.fillStyle=reg(p)?'#fff':'#14212a';zx.globalAlpha=.85;zx.fillText(n>9999?(n/1000).toFixed(1)+'k':n,px+s/2,py+s/2);zx.globalAlpha=1}
+ zx.lineWidth=4;zx.strokeStyle='#e0352b';zx.strokeRect(R*s+2,R*s+2,s-4,s-4);
+ let nb=0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const p=plotAt((y0+dy)*W+x0+dx);if(p>0&&isl(p)===HOME&&reg(p))nb++}
+ document.getElementById('zn').textContent=`${nm(g)} 주변. 맞닿은 이웃 ${nb}명. 숫자는 땅 번호, 빨간 테두리가 이 땅이에요.`;
+ const pin=document.getElementById('pin');pin.style.display='block';pin.style.left=(x0+.5)/W*100+'%';pin.style.top=(y0+.5)/H*100+'%'}
+
+// lookup (this island only)
+const out=document.getElementById('out');
+const owner=g=>HID[g]||!ids[g]?'비공개 주민':'@'+esc(ids[g]);
+const NOTE='<p class="note">같은 번호를 여러 명이 쓰면 댓글을 가장 먼저 단 사람이 받아요. 매일 18시(한국 시간)에 등기하고 이 지도에 반영돼요.</p>';
+const at=g=>{const d=desc(g);return `우리 섬 · ${d.z}구역 · ${d.row}행 ${d.col}열`};
+function deed(g){out.innerHTML=`<div class="deed"><div class="seal">등기<br>완료</div><h3>${fmt(loc(g))}번 땅</h3><dl><dt>주인</dt><dd>${owner(g)}</dd><dt>위치</dt><dd>${at(g)}</dd><dt>직업</dt><dd>${jobs[g]?esc(jobs[g]):'무직 (댓글 "직업 ○○")'}</dd><dt>등기</dt><dd>DAY ${days[g]}</dd></dl></div>`;zoom(g)}
+function lookNum(n){const g=HOME*TOTAL+n;if(reg(g))return deed(g);
+ out.innerHTML=`<div class="deed"><h3>${fmt(n)}번 땅</h3><dl><dt>위치</dt><dd>${at(g)}</dd><dt>상태</dt><dd>빈 땅</dd><dt>신청</dt><dd>${esc(CFG.verb)}하고 최신 영상에 "땅 ${n}" 댓글</dd></dl>${NOTE}</div>`;zoom(g)}
+function farCard(){out.innerHTML=`<div class="deed"><h3>? 섬</h3><dl><dt>위치</dt><dd>바다 건너 ${POS[FAR]}쪽</dd><dt>주민</dt><dd>${fmt(REG[FAR])}명</dd><dt>정체</dt><dd>이름도, 누가 사는지도 몰라요</dd></dl><p class="note">땅은 우리 섬에서만 고를 수 있어요. 5만 평에 먼저 닿은 섬이 두 섬을 잇는 다리 위치를 정해요.</p></div>`}
+const NICE=[7777,1004,1234,2580,3333,5678,8282,9999,12345,77777];
+const freeNice=()=>NICE.filter(n=>!OWN[HOME*TOTAL+n]).slice(0,4);
+function look(raw){const t=raw.trim().replace(/^@/,''),num=t.replace(/^땅\s*/,'').replace(/[,\s번]/g,'');if(!t)return;
+ if(/^\d+$/.test(num)){const n=+num;if(n<1||n>TOTAL){out.innerHTML='<div class="deed"><h3>없는 번호</h3><p class="note">땅 번호는 1번부터 100,000번까지예요.</p></div>';return}return lookNum(n)}
+ const g=own.get(t.toLowerCase());if(g)return deed(g);
+ const sug=freeNice();
+ out.innerHTML=`<div class="deed"><h3>아직 등기 전</h3><dl><dt>아이디</dt><dd>@${esc(t)}</dd><dt>신청</dt><dd>${esc(HOW)}</dd><dt>빈 번호 예</dt><dd>${sug.map(n=>fmt(n)+'번').join(' · ')}</dd></dl><p class="note">댓글을 단 날 18시 집계 후에 여기서 찾을 수 있어요. 비공개로 숨긴 경우엔 아이디로 안 나와요.</p></div>`;if(sug.length)zoom(HOME*TOTAL+sug[0])}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();look(document.getElementById('q').value)});
+document.getElementById('exs').innerHTML=['7777','1','100000'].map(h=>`<button class="ghost" type="button" data-h="${h}">${fmt(h)}번 땅</button>`).join('')+[...own.keys()].slice(0,1).map(h=>`<button class="ghost" type="button" data-h="${esc(h)}">@${esc(h)}</button>`).join('');
+document.getElementById('exs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.getElementById('q').value=b.dataset.h;look(b.dataset.h)});
+
+// map hover / click
+const tip=document.getElementById('tip');
+const cellFromEv=e=>{const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*W),y=Math.floor((e.clientY-r.top)/r.height*H);return{x,y,c:y*W+x,r}};
+cv.addEventListener('mousemove',e=>{const{x,y,c,r}=cellFromEv(e);if(x<0||y<0||x>=W||y>=H)return;const p=plotAt(c);if(!p){tip.style.display='none';return}
+ tip.textContent=isl(p)===FAR?'? 섬 · 바다 건너편, 여기는 못 들어가요':reg(p)?`${nm(p)} · ${HID[p]||!ids[p]?'비공개':'@'+ids[p]}${jobs[p]?' · '+jobs[p]:''}`:`${nm(p)} · 빈 땅 · 댓글 "땅 ${loc(p)}"`;
+ tip.style.display='block';const lx=e.clientX-r.left,ly=e.clientY-r.top;tip.style.left=Math.max(6,Math.min(lx+12,r.width-tip.offsetWidth-6))+'px';tip.style.top=Math.max(ly-34,6)+'px'});
+cv.addEventListener('mouseleave',()=>tip.style.display='none');
+cv.addEventListener('click',e=>{const{c}=cellFromEv(e),p=plotAt(c);if(!p)return;if(isl(p)===FAR)return farCard();if(reg(p))deed(p);else lookNum(loc(p))});
+
+// log, road, footer
+document.getElementById('log').innerHTML=(S.log||[]).map(l=>`<li><b>DAY ${esc(l.d)}</b><span>${esc(l.t)}</span></li>`).join('');
+document.getElementById('road').innerHTML=(S.road||[]).map(r=>{const d=[0,1].filter(k=>REG[k]>=r.n).map(k=>NAME[k]);return `<div class="st ${d.length?'done':''}"><b>${fmt(r.n)}평</b><p>${esc(r.t)}<br><small>${esc(r.s)}${d.length?' · '+esc(d.join(', '))+' 달성':''}</small></p></div>`}).join('');
+document.getElementById('foot').textContent=`땅과 직업은 게임 속 기록이라 현금으로 사고팔 수 없어요. 매일 18시(한국 시간)에 댓글을 모아 갱신해요. 최근 업데이트 ${when(S.updated,1)} · @1pyeong.island`;
+lookNum(7777);
+}
+</script>
+</body>
+</html>
